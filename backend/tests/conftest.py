@@ -1,5 +1,8 @@
 import asyncio
+import os
 from collections.abc import AsyncIterator
+
+os.environ["JWT_SECRET_KEY"] = "test-only-jwt-secret-key-at-least-32-characters"
 
 import pytest
 import pytest_asyncio

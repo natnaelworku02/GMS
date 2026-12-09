@@ -9,11 +9,13 @@ WORKDIR /app
 
 # System deps for weasyprint
 RUN sed -i 's|http://deb.debian.org|https://deb.debian.org|g' /etc/apt/sources.list.d/debian.sources \
-    && apt-get update && apt-get install -y --no-install-recommends \
+    && apt-get -o Acquire::Retries=5 -o Acquire::https::Timeout=30 update \
+    && apt-get -o Acquire::Retries=5 -o Acquire::https::Timeout=30 install -y --no-install-recommends \
     libpango-1.0-0 \
     libpangocairo-1.0-0 \
     libglib2.0-0 \
     libgdk-pixbuf-2.0-0 \
+    libharfbuzz-subset0 \
     libffi-dev \
     shared-mime-info \
     && rm -rf /var/lib/apt/lists/*
@@ -30,8 +32,7 @@ RUN printf '#!/bin/sh\nexec /opt/pgtools/lib/ld-musl-x86_64.so.1 --library-path 
     && chmod +x /usr/local/bin/pg_dump /usr/local/bin/pg_restore
 
 COPY pyproject.toml README.md ./
-RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -e .
+RUN --mount=type=cache,target=/root/.cache/pip pip install -e .
 
 COPY app ./app
 COPY main.py ./

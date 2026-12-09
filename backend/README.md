@@ -41,7 +41,7 @@ Set this environment variable in the Vercel project for Production and Preview,
 then redeploy so Next.js embeds it in the browser bundle:
 
 ```env
-NEXT_PUBLIC_API_URL=https://gms-vawp.onrender.com/api/v1
+NEXT_PUBLIC_API_URL=https://api.example.com/api/v1
 ```
 
 `CORS_ORIGINS` is a comma-separated allowlist without trailing slashes. Add a
@@ -59,15 +59,16 @@ Create a production `.env` with unique random values for `POSTGRES_PASSWORD`,
 the API hostname. The application refuses to start in production with default
 or weak values.
 
-Before the first start, create `BACKUP_PATH` as a protected directory writable
-by container user `10001`, then validate and launch the stack:
+Before the first start, copy `.env.production.example` to `.env`, replace every
+placeholder, and run the deployment script. It validates Compose, starts the
+data services, applies every migration, performs idempotent role/user seeding,
+then builds and starts the complete stack:
 
 ```bash
-docker compose -f docker-compose.prod.yml config
-docker compose -f docker-compose.prod.yml run --rm api alembic upgrade head
-docker compose -f docker-compose.prod.yml run --rm api python -m app.seed
-docker compose -f docker-compose.prod.yml up -d --build
-docker compose -f docker-compose.prod.yml ps
+cp .env.production.example .env
+chmod 600 .env
+chmod +x scripts/deploy.sh
+sudo ./scripts/deploy.sh
 ```
 
 The production API runs as a non-root user with a read-only root filesystem,
