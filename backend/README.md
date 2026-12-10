@@ -44,25 +44,28 @@ then redeploy so Next.js embeds it in the browser bundle:
 NEXT_PUBLIC_API_URL=https://api.example.com/api/v1
 ```
 
-`CORS_ORIGINS` is a comma-separated allowlist without trailing slashes. Add a
-preview domain explicitly when a Vercel preview deployment needs API access.
+`CORS_ORIGINS` is a comma-separated allowlist without trailing slashes. In the
+single-VPS deployment it is the same HTTPS origin as `GMS_DOMAIN`.
 
 ### Production Docker deployment
 
-Use `docker-compose.prod.yml`, not the development Compose file. It publishes
-only Caddy on ports 80/443; PostgreSQL and Redis have no host ports. Caddy
-obtains and renews HTTPS certificates for `API_DOMAIN`.
+Use `docker-compose.prod.yml`, not the development Compose file. It runs the
+Next.js frontend, FastAPI, PostgreSQL, Redis, and Caddy on one VPS. Only Caddy
+is published on ports 80/443; PostgreSQL and Redis have no host ports. Caddy
+obtains and renews HTTPS certificates for `GMS_DOMAIN`, serves the frontend,
+and routes `/api/*` and `/health/*` to FastAPI.
 
 Create a production `.env` with unique random values for `POSTGRES_PASSWORD`,
 `REDIS_PASSWORD`, `JWT_SECRET_KEY`, and the administrator password. Set
-`CORS_ORIGINS` to the exact frontend origin and `TRUSTED_HOSTS`/`API_DOMAIN` to
-the API hostname. The application refuses to start in production with default
+`CORS_ORIGINS` to the exact frontend origin and `TRUSTED_HOSTS`/`GMS_DOMAIN` to
+the public hostname. The application refuses to start in production with default
 or weak values.
 
 Before the first start, copy `.env.production.example` to `.env`, replace every
 placeholder, and run the deployment script. It validates Compose, starts the
-data services, applies every migration, performs idempotent role/user seeding,
-then builds and starts the complete stack:
+data services, creates and verifies a pre-deployment PostgreSQL dump, applies
+every migration, performs idempotent role/user seeding, builds the complete
+stack, and waits for all health checks:
 
 ```bash
 cp .env.production.example .env
@@ -70,6 +73,16 @@ chmod 600 .env
 chmod +x scripts/deploy.sh
 sudo ./scripts/deploy.sh
 ```
+
+The deployment script tags the API and frontend images with the current short
+Git commit before migrations are applied. Keep the previous release image and
+its matching pre-deployment dump until the new release is accepted.
+
+The fixed volume name `gms_postgres_data` preserves the database across normal
+container rebuilds and deployments. Never use `docker compose down -v` in
+production. Backups under `BACKUP_PATH` are on the VPS and must also be copied
+to verified off-server storage; a same-server backup does not protect against
+complete server or disk loss.
 
 The production API runs as a non-root user with a read-only root filesystem,
 limited CPU/memory, and `no-new-privileges`. `/health/ready` returns HTTP 503

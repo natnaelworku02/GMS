@@ -2,4 +2,5 @@ backend/AGENTS.md
 .env
 garage.pdf
 gms-backups/
+.phase1-test-backups/
 frontend/dev.log
