@@ -3,10 +3,10 @@ services:
     image: caddy:2.10-alpine
     restart: unless-stopped
     environment:
-      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN to the public API hostname}
+      GMS_DOMAIN: ${GMS_DOMAIN:?Set GMS_DOMAIN to the public hostname}
     ports:
-      - "80:80"
-      - "443:443"
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
@@ -14,12 +14,43 @@ services:
     depends_on:
       api:
         condition: service_healthy
-    mem_limit: 256m
+      frontend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    mem_limit: 128m
     cpus: 0.50
     security_opt:
       - no-new-privileges:true
 
+  frontend:
+    image: gms-frontend:${GMS_IMAGE_TAG:-latest}
+    build:
+      context: ../frontend
+    restart: unless-stopped
+    expose:
+      - "3000"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/en/login"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    mem_limit: 512m
+    cpus: 0.50
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=10001,gid=10001,mode=0700
+
   api:
+    image: gms-api:${GMS_IMAGE_TAG:-latest}
     build:
       context: .
     restart: unless-stopped
@@ -29,7 +60,7 @@ services:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
       REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379/0
       CORS_ORIGINS: ${CORS_ORIGINS:?Set CORS_ORIGINS to the frontend origin}
-      TRUSTED_HOSTS: ${TRUSTED_HOSTS:?Set TRUSTED_HOSTS to the API hostname}
+      TRUSTED_HOSTS: ${TRUSTED_HOSTS:?Set TRUSTED_HOSTS to the public hostname},localhost,127.0.0.1,api
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Set JWT_SECRET_KEY}
       JWT_ACCESS_TOKEN_EXPIRE_MINUTES: ${JWT_ACCESS_TOKEN_EXPIRE_MINUTES:-15}
       JWT_REFRESH_TOKEN_EXPIRE_DAYS: ${JWT_REFRESH_TOKEN_EXPIRE_DAYS:-7}
@@ -72,7 +103,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
-    mem_limit: 1g
+    mem_limit: 768m
     cpus: 1.00
     security_opt:
       - no-new-privileges:true
@@ -94,7 +125,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    mem_limit: 1536m
+    mem_limit: 1g
     cpus: 1.00
     security_opt:
       - no-new-privileges:true
@@ -112,13 +143,17 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-    mem_limit: 256m
+    mem_limit: 128m
     cpus: 0.50
     security_opt:
       - no-new-privileges:true
 
 volumes:
   postgres_data:
+    name: ${POSTGRES_VOLUME_NAME:-gms_postgres_data}
   redis_data:
+    name: ${REDIS_VOLUME_NAME:-gms_redis_data}
   caddy_data:
+    name: ${CADDY_DATA_VOLUME_NAME:-gms_caddy_data}
   caddy_config:
+    name: ${CADDY_CONFIG_VOLUME_NAME:-gms_caddy_config}

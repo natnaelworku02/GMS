@@ -3,7 +3,7 @@ import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from "@reduxjs/toolk
 import type { RootState } from "@/lib/store";
 import { logout, setTokens } from "@/features/auth/authSlice";
 import { clearPrivateBrowserData, storage } from "@/lib/storage";
-import { addMutation, clearMutations, getMutationCount } from "./queue";
+import { clearMutations } from "./queue";
 import { cacheQuery, clearQueryCache, getCachedQuery } from "./cache";
 
 const baseQuery = fetchBaseQuery({
@@ -90,23 +90,6 @@ export const offlineAwareBaseQuery: BaseQueryFn<
   const fetchArgs = asFetchArgs(args);
 
   if (result.error && isNetworkError(result.error)) {
-    if (fetchArgs && method !== "GET") {
-      const mutation: Parameters<typeof addMutation>[0] = {
-        id: crypto.randomUUID(),
-        endpoint: fetchArgs.url,
-        method: (method as "POST" | "PATCH" | "PUT" | "DELETE") ?? "POST",
-        body: fetchArgs.body,
-        createdAt: new Date().toISOString(),
-        retryCount: 0,
-        status: "pending",
-        entityType: extractEntityType(fetchArgs.url),
-      };
-      await addMutation(mutation);
-      const count = await getMutationCount();
-      window.dispatchEvent(new CustomEvent("mutation-queued", { detail: { count } }));
-      return { data: { queued: true, id: mutation.id } };
-    }
-
     if (fetchArgs) {
       const cacheKey = `${fetchArgs.method ?? "GET"}:${fetchArgs.url}`;
       const cached = await getCachedQuery(cacheKey);
@@ -123,27 +106,3 @@ export const offlineAwareBaseQuery: BaseQueryFn<
 
   return result;
 };
-
-function extractEntityType(url: string): string {
-  const parts = url.split("/").filter(Boolean);
-  for (const part of parts) {
-    if (
-      [
-        "job-cards",
-        "owners",
-        "vehicles",
-        "performas",
-        "inventory",
-        "tools",
-        "employees",
-        "users",
-        "roles",
-        "notifications",
-        "invoices",
-      ].includes(part)
-    ) {
-      return part;
-    }
-  }
-  return "unknown";
-}

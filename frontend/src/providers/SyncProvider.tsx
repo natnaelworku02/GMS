@@ -1,9 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback, createContext, useContext } from "react";
-import { getPendingMutations, updateMutation, removeMutation, getMutationCount } from "@/lib/offline/queue";
-import { api } from "@/lib/api";
-import { useAppSelector } from "@/lib/hooks";
+import { useEffect, useState, createContext, useContext } from "react";
+import { clearMutations } from "@/lib/offline/queue";
 
 interface SyncContextValue {
   pendingCount: number;
@@ -25,89 +23,27 @@ const getOnlineStatus = () =>
   typeof navigator === "undefined" ? true : navigator.onLine;
 
 export function SyncProvider({ children }: { children: React.ReactNode }) {
-  const accessToken = useAppSelector((state) => state.auth.accessToken);
   const [isOnline, setIsOnline] = useState(getOnlineStatus);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [pendingCount, setPendingCount] = useState(0);
-
-  const refreshCount = useCallback(async () => {
-    const count = await getMutationCount();
-    setPendingCount(count);
-  }, []);
-
-  const triggerSync = useCallback(async () => {
-    if (!navigator.onLine) return;
-    setIsSyncing(true);
-    try {
-      const pending = await getPendingMutations();
-      for (const mutation of pending) {
-        try {
-          await updateMutation(mutation.id, { status: "syncing" });
-          const headers: Record<string, string> = {
-            "Content-Type": "application/json",
-          };
-          if (accessToken) {
-            headers["Authorization"] = `Bearer ${accessToken}`;
-          }
-          const response = await fetch(
-            `${process.env.NEXT_PUBLIC_API_URL}${mutation.endpoint}`,
-            {
-              method: mutation.method,
-              headers,
-              body: mutation.body ? JSON.stringify(mutation.body) : undefined,
-            },
-          );
-          if (response.ok) {
-            await removeMutation(mutation.id);
-          } else {
-            await updateMutation(mutation.id, {
-              status: "failed",
-              retryCount: mutation.retryCount + 1,
-            });
-          }
-        } catch {
-          await updateMutation(mutation.id, {
-            status: "failed",
-            retryCount: mutation.retryCount + 1,
-          });
-        }
-      }
-      api.util.invalidateTags(["JobCards", "Owners", "Vehicles", "Performas", "InventoryItems", "Tools", "Employees", "Users", "Roles"]);
-      await refreshCount();
-    } finally {
-      setIsSyncing(false);
-    }
-  }, [accessToken, refreshCount]);
 
   useEffect(() => {
-    void Promise.resolve().then(refreshCount);
+    // Mutations queued by older releases are unsafe to replay because those
+    // endpoints do not yet support idempotency keys.
+    void clearMutations();
 
-    const handleOnline = async () => {
-      setIsOnline(true);
-      await triggerSync();
-    };
-
-    const handleOffline = () => {
-      setIsOnline(false);
-    };
-
-    const handleQueued = () => {
-      refreshCount();
-    };
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
 
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
-    window.addEventListener("mutation-queued", handleQueued);
 
     return () => {
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
-      window.removeEventListener("mutation-queued", handleQueued);
     };
-  }, [triggerSync, refreshCount]);
+  }, []);
 
   return (
-    <SyncContext.Provider value={{ pendingCount, isOnline, isSyncing, triggerSync }}>
+    <SyncContext.Provider value={{ pendingCount: 0, isOnline, isSyncing: false, triggerSync: async () => {} }}>
       {children}
     </SyncContext.Provider>
   );
