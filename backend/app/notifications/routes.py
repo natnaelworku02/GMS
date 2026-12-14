@@ -26,7 +26,7 @@ async def mark_read(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    notif = await service.mark_read(db, notification_id)
+    notif = await service.mark_read(db, notification_id, current_user.id, current_user.role_id)
     if not notif:
         raise HTTPException(status_code=404, detail="Notification not found")
     return notif

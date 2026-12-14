@@ -31,7 +31,10 @@
     "next": "ቀጣይ",
     "logout": "ውጣ",
     "optional": "አማራጭ",
-    "notAvailable": "የለም"
+    "notAvailable": "የለም",
+    "noAccessTitle": "ይህን ገጽ ለማየት ፈቃድ የለዎትም",
+    "noAccessBody": "የእርስዎ ሚና ይህን ገጽ እንዲያዩ አይፈቅድም። ካስፈለገዎት አስተዳዳሪውን ይጠይቁ።",
+    "backToDashboard": "ወደ ዳሽቦርድ ይመለሱ"
   },
   "auth": {
     "login": "ግባ",
@@ -505,7 +508,7 @@
     "noSettings": "ምንም ቅንብሮች አልተገኙም",
     "count": "{count} ቅንብር{count, plural, one {} other {ች}}",
     "databaseBackups": "የዳታቤዝ ምትኬዎች",
-    "backupSchedule": "በየ24 ሰዓቱ በራስ-ሰር · ለ{days} ቀናት ይቀመጣል",
+    "backupSchedule": "በየ{hours} ሰዓቱ በራስ-ሰር · ለ{days} ቀናት ይቀመጣል",
     "createBackup": "አሁን ምትኬ ፍጠር",
     "lastBackup": "የመጨረሻው የተሳካ ምትኬ፦ {date}",
     "noBackup": "ገና የተሳካ ምትኬ የለም",

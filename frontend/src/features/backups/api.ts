@@ -1,7 +1,7 @@
 import { api } from "@/lib/api";
 
 export interface BackupFile { filename: string; size_bytes: number; created_at: string }
-export interface BackupStatus { healthy: boolean; backup_dir: string; retention_days: number; latest: BackupFile | null; backups: BackupFile[] }
+export interface BackupStatus { healthy: boolean; backup_dir: string; retention_days: number; interval_hours: number; latest: BackupFile | null; backups: BackupFile[] }
 
 export const backupsApi = api.injectEndpoints({
   endpoints: (build) => ({

@@ -1,5 +1,12 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   caddy:
+    logging: *default-logging
     image: caddy:2.10-alpine
     restart: unless-stopped
     environment:
@@ -28,6 +35,7 @@ services:
       - no-new-privileges:true
 
   frontend:
+    logging: *default-logging
     image: gms-frontend:${GMS_IMAGE_TAG:-latest}
     build:
       context: ../frontend
@@ -50,6 +58,7 @@ services:
       - /app/.next/cache:uid=10001,gid=10001,mode=0700
 
   api:
+    logging: *default-logging
     image: gms-api:${GMS_IMAGE_TAG:-latest}
     build:
       context: .
@@ -81,7 +90,7 @@ services:
       SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL:-}
       BACKUP_DIR: /backups
       BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-30}
-      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-6}
     expose:
       - "8000"
     depends_on:
@@ -112,6 +121,7 @@ services:
       - /tmp
 
   postgres:
+    logging: *default-logging
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
@@ -131,6 +141,7 @@ services:
       - no-new-privileges:true
 
   redis:
+    logging: *default-logging
     image: redis:7-alpine
     restart: unless-stopped
     environment:

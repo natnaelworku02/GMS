@@ -118,7 +118,7 @@ export default function SettingsPage() {
       {canReadBackups && (
         <section className="mt-6 border-y py-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><h2 className="flex items-center gap-2 text-base font-semibold"><DatabaseBackup size={18} /> {t("databaseBackups")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("backupSchedule", { days: backupStatus?.retention_days ?? 30 })}</p></div>
+            <div><h2 className="flex items-center gap-2 text-base font-semibold"><DatabaseBackup size={18} /> {t("databaseBackups")}</h2><p className="mt-1 text-sm text-muted-foreground">{t("backupSchedule", { days: backupStatus?.retention_days ?? 30, hours: backupStatus?.interval_hours ?? 6 })}</p></div>
             {canCreateBackups && <Button onClick={handleCreateBackup} disabled={creatingBackup}>{creatingBackup && <Loader2 className="h-4 w-4 animate-spin" />} {t("createBackup")}</Button>}
           </div>
           <div className="mt-4 flex items-center gap-2 text-sm"><span className={`h-2 w-2 rounded-full ${backupStatus?.healthy ? "bg-emerald-500" : "bg-amber-500"}`} /><span>{backupStatus?.latest ? t("lastBackup", { date: new Date(backupStatus.latest.created_at).toLocaleString() }) : t("noBackup")}</span></div>

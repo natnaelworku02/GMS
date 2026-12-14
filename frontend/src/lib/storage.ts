@@ -48,6 +48,18 @@ export const storage = {
   },
 };
 
+/**
+ * Runs a token refresh while holding a lock shared by every open tab, so two
+ * tabs never present the same refresh token (the server treats reuse as theft
+ * and ends the session).
+ */
+export async function withRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
+  if (typeof navigator !== "undefined" && navigator.locks?.request) {
+    return navigator.locks.request("gms-token-refresh", fn) as Promise<T>;
+  }
+  return fn();
+}
+
 export async function clearPrivateBrowserData(): Promise<void> {
   await storage.clearTokens();
   if (typeof caches !== "undefined") {

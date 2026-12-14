@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class StoreLocationCreate(BaseModel):
@@ -22,9 +22,9 @@ class InventoryItemCreate(BaseModel):
     condition: str = "new"
     origin: str = "original"
     applicable_vehicle_types: list[str] | None = None
-    unit_price: Decimal
+    unit_price: Decimal = Field(ge=0)
     supplier_info: str | None = None
-    min_stock_threshold: int = 0
+    min_stock_threshold: int = Field(default=0, ge=0)
 
 
 class InventoryItemUpdate(BaseModel):
@@ -32,7 +32,7 @@ class InventoryItemUpdate(BaseModel):
     condition: str | None = None
     origin: str | None = None
     applicable_vehicle_types: list[str] | None = None
-    unit_price: Decimal | None = None
+    unit_price: Decimal | None = Field(default=None, ge=0)
     supplier_info: str | None = None
     min_stock_threshold: int | None = None
 
@@ -63,7 +63,7 @@ class InventoryItemResponse(BaseModel):
 class StockUpdate(BaseModel):
     item_id: uuid.UUID
     store_location_id: uuid.UUID
-    quantity: int
+    quantity: int = Field(ge=0)
 
 
 class StockAdjust(BaseModel):

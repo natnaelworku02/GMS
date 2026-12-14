@@ -10,6 +10,41 @@ permissions:
   contents: read
 
 jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install system libraries for PDF rendering
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangocairo-1.0-0 libharfbuzz-subset0
+      - name: Run backend tests
+        working-directory: backend
+        env:
+          BACKUP_DIR: ${{ runner.temp }}/backups
+        run: |
+          uv sync --frozen --python 3.13
+          uv run pytest -q
+
+  frontend-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Type check, lint and build
+        working-directory: frontend
+        env:
+          NEXT_PUBLIC_API_URL: /api/v1
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npm run lint
+          npm run build
+
   dependencies-and-secrets:
     runs-on: ubuntu-latest
     steps:

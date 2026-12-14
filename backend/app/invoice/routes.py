@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 from decimal import Decimal
 
@@ -34,6 +35,10 @@ async def create_invoice_from_performa(
     if not performa.job_card_id:
         raise HTTPException(status_code=422, detail="Start the job and link a job card before creating an invoice")
 
+    existing = await service.get_invoice_for_performa(db, performa.id)
+    if existing:
+        raise HTTPException(status_code=409, detail="An invoice already exists for this proforma")
+
     invoice = await service.create_invoice_from_performa(db, performa)
     await create_audit_log(db, current_user.id, "invoice.create", "invoice", invoice.id,
                            details={"performa_id": str(body.performa_id)})
@@ -58,13 +63,7 @@ async def get_invoice_by_performa(
     _user=Depends(RequirePermission("invoices", "read")),
     db: AsyncSession = Depends(get_db),
 ):
-    from app.invoice.models import Invoice
-    result = await db.execute(
-        select(Invoice).options(selectinload(Invoice.line_items))
-        .where(Invoice.performa_id == performa_id)
-    )
-    invoice = result.scalar_one_or_none()
-    return invoice
+    return await service.get_invoice_for_performa(db, performa_id)
 
 
 @router.get("/{invoice_id}", response_model=schemas.InvoiceResponse)
@@ -101,7 +100,8 @@ async def download_invoice_pdf(
             "total_price": fmt(li.total_price),
         })
 
-    pdf_bytes = render_pdf(
+    pdf_bytes = await asyncio.to_thread(
+        render_pdf,
         "invoice_pdf.html",
         invoice_number=invoice.invoice_number,
         created_at=invoice.created_at.strftime("%Y-%m-%d %H:%M"),

@@ -46,8 +46,15 @@ async def list_notifications(
     return list(result.scalars().all())
 
 
-async def mark_read(db: AsyncSession, notification_id: uuid.UUID) -> Notification | None:
-    result = await db.execute(select(Notification).where(Notification.id == notification_id))
+async def mark_read(
+    db: AsyncSession, notification_id: uuid.UUID, user_id: uuid.UUID, role_id: uuid.UUID
+) -> Notification | None:
+    result = await db.execute(
+        select(Notification).where(
+            Notification.id == notification_id,
+            or_(Notification.user_id == user_id, Notification.role_id == role_id),
+        )
+    )
     notif = result.scalar_one_or_none()
     if notif:
         notif.is_read = True

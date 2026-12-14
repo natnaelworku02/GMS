@@ -42,10 +42,5 @@
     "shadcn": "^4.24.1",
     "tailwindcss": "^4",
     "typescript": "^5"
-  },
-  "msw": {
-    "workerDirectory": [
-      "public"
-    ]
   }
 }

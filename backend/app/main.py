@@ -84,7 +84,6 @@ from app.performa.routes import router as performa_router  # noqa: E402
 from app.tools.routes import router as tools_router  # noqa: E402
 from app.notifications.routes import router as notifications_router  # noqa: E402
 from app.invoice.routes import router as invoice_router  # noqa: E402
-from app.dashboard import router as dashboard_router  # noqa: E402
 from app.payments.routes import router as payments_router  # noqa: E402
 from app.backup.routes import router as backup_router  # noqa: E402
 
@@ -103,7 +102,6 @@ app.include_router(performa_router, prefix="/api/v1")
 app.include_router(invoice_router, prefix="/api/v1")
 app.include_router(tools_router, prefix="/api/v1")
 app.include_router(notifications_router, prefix="/api/v1")
-app.include_router(dashboard_router)
 app.include_router(payments_router, prefix="/api/v1")
 app.include_router(backup_router, prefix="/api/v1")
 

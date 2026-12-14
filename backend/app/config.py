@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: str = ""
     smtp_from_email: str = ""
-    cors_origins: str = "http://localhost:3000,https://gms-six-lyart.vercel.app"
+    cors_origins: str = "http://localhost:3000"
     trusted_hosts: str = "localhost,127.0.0.1"
 
     backup_dir: str = "/backups"

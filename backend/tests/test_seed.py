@@ -70,10 +70,10 @@ async def test_seed_creates_idempotent_roles_and_users(db_session):
 def test_cors_origins_are_normalized():
     settings = Settings(
         _env_file=None,
-        cors_origins="http://localhost:3000/, https://gms-six-lyart.vercel.app/",
+        cors_origins="http://localhost:3000/, https://gms.example.com/",
     )
 
     assert settings.cors_origin_list == [
         "http://localhost:3000",
-        "https://gms-six-lyart.vercel.app",
+        "https://gms.example.com",
     ]

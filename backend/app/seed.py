@@ -1,7 +1,7 @@
 import asyncio
 from dataclasses import dataclass
 
-from sqlalchemy import delete, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import Role, RolePermission, SystemSetting, User
@@ -51,9 +51,9 @@ async def ensure_role(db: AsyncSession, name: str, definition: SeedRole) -> Role
         await db.flush()
         print(f"Created '{name}' role")
     else:
-        role.is_superadmin = definition.is_superadmin
+        # Existing roles belong to the administrators now; leave them as they are.
+        return role
 
-    await db.execute(delete(RolePermission).where(RolePermission.role_id == role.id))
     for module, (can_create, can_read, can_update, can_delete) in definition.permissions.items():
         db.add(
             RolePermission(
@@ -96,9 +96,8 @@ async def ensure_user(
         )
         print(f"Created '{full_name}' user with phone: {phone}")
     else:
-        user.full_name = full_name
-        user.role_id = role.id
-        user.is_active = True
+        # Existing accounts are managed in the app; never reactivate or reassign them.
+        print(f"Kept existing '{full_name}' user unchanged")
 
 
 async def seed_database(db: AsyncSession, settings: Settings) -> None:

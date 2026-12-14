@@ -4,8 +4,8 @@ import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useAppDispatch, useAppSelector } from "@/lib/hooks";
 import { setCredentials, setTokens, setLoading, logout } from "@/features/auth/authSlice";
-import { useLazyGetMeQuery, useLazyGetRoleQuery, useRefreshTokenMutation } from "@/features/auth/api";
-import { storage } from "@/lib/storage";
+import { useLazyGetMeQuery, useLazyGetMyRoleQuery, useRefreshTokenMutation } from "@/features/auth/api";
+import { storage, withRefreshLock } from "@/lib/storage";
 
 export function AuthInit({ children }: { children: React.ReactNode }) {
   const dispatch = useAppDispatch();
@@ -13,7 +13,7 @@ export function AuthInit({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { isAuthenticated, isLoading, user } = useAppSelector((s) => s.auth);
   const [getMe] = useLazyGetMeQuery();
-  const [getRole] = useLazyGetRoleQuery();
+  const [getMyRole] = useLazyGetMyRoleQuery();
   const [refreshToken] = useRefreshTokenMutation();
   const initialized = useRef(false);
   const browserPath = typeof window === "undefined" ? "" : window.location.pathname;
@@ -33,19 +33,22 @@ export function AuthInit({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        const storedRefreshToken = await storage.getRefreshToken();
-        if (!storedRefreshToken) {
-          dispatch(setLoading(false));
-          return;
-        }
-
         try {
-          const refreshed = await refreshToken({ refresh_token: storedRefreshToken }).unwrap();
-          await storage.setRefreshToken(refreshed.refresh_token);
+          const refreshed = await withRefreshLock(async () => {
+            const storedRefreshToken = await storage.getRefreshToken();
+            if (!storedRefreshToken) return null;
+            const tokens = await refreshToken({ refresh_token: storedRefreshToken }).unwrap();
+            await storage.setRefreshToken(tokens.refresh_token);
+            return tokens;
+          });
+          if (!refreshed) {
+            dispatch(setLoading(false));
+            return;
+          }
           dispatch(setTokens({ accessToken: refreshed.access_token, refreshToken: refreshed.refresh_token }));
 
           const user = await getMe().unwrap();
-          const role = await getRole(user.role_id).unwrap();
+          const role = await getMyRole().unwrap();
 
           const permissions: Record<string, boolean> = {};
           if (role.permissions) {
@@ -66,8 +69,13 @@ export function AuthInit({ children }: { children: React.ReactNode }) {
               isSuperAdmin: role.is_superadmin,
             }),
           );
-        } catch {
-          await storage.clearTokens();
+        } catch (error) {
+          // Only forget the saved session when the server rejected it; a network
+          // problem should not force the user to sign in again later.
+          const status = (error as { status?: unknown })?.status;
+          if (typeof status === "number") {
+            await storage.clearTokens();
+          }
           dispatch(logout());
         }
       } catch {
@@ -76,7 +84,7 @@ export function AuthInit({ children }: { children: React.ReactNode }) {
     }
 
     init();
-  }, [dispatch, getMe, getRole, refreshToken, isLoginPage]);
+  }, [dispatch, getMe, getMyRole, refreshToken, isLoginPage]);
 
   useEffect(() => {
     if (isLoading) return;

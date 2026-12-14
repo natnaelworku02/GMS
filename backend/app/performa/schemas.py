@@ -9,8 +9,8 @@ class LineItemCreate(BaseModel):
     type: str
     description: str
     inventory_item_id: uuid.UUID | None = None
-    quantity: int = 1
-    unit_price: Decimal
+    quantity: int = Field(default=1, gt=0)
+    unit_price: Decimal = Field(ge=0)
 
 
 class LineItemResponse(BaseModel):

@@ -15,7 +15,7 @@ class Invoice(Base):
     __tablename__ = "invoices"
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    performa_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("performas.id"), nullable=False)
+    performa_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("performas.id"), nullable=False, unique=True)
     job_card_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey("job_cards.id"), nullable=False)
     invoice_number: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     subtotal: Mapped[float] = mapped_column(Numeric(12, 2), default=0)

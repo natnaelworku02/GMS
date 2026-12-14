@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAppSelector } from "@/lib/hooks";
-import { useGetMeQuery, useUpdateUserMutation, useResetPasswordMutation } from "@/features/auth/api";
+import { useGetMeQuery, useUpdateMeMutation, useChangeMyPasswordMutation } from "@/features/auth/api";
+import { useEndSession } from "@/features/auth/useEndSession";
 import { profileUpdateSchema, type ProfileUpdateFormData } from "@/lib/formSchemas";
 import { strongPasswordSchema } from "@/features/auth/users/schemas";
 import { Button } from "@/components/ui/button";
@@ -21,8 +22,9 @@ export default function ProfilePage() {
   const tc = useTranslations("common");
   const authUser = useAppSelector((s) => s.auth.user);
   const { data: me, isLoading } = useGetMeQuery();
-  const [update, { isLoading: updating }] = useUpdateUserMutation();
-  const [resetPassword, { isLoading: resetting }] = useResetPasswordMutation();
+  const [update, { isLoading: updating }] = useUpdateMeMutation();
+  const [changeMyPassword, { isLoading: resetting }] = useChangeMyPasswordMutation();
+  const endSession = useEndSession();
 
   const user:
     | ((typeof authUser) & { created_at?: string })
@@ -54,7 +56,7 @@ export default function ProfilePage() {
   const handleUpdateProfile = async (data: ProfileUpdateFormData) => {
     if (!user?.id) return;
     try {
-      await update({ id: user.id, body: { full_name: data.full_name.trim() } }).unwrap();
+      await update({ full_name: data.full_name.trim() }).unwrap();
       toast.success(t("profileUpdated"));
     } catch {
       toast.error(tc("error"));
@@ -72,10 +74,12 @@ export default function ProfilePage() {
       return;
     }
     try {
-      await resetPassword({ id: user.id, password: newPassword }).unwrap();
+      await changeMyPassword({ password: newPassword }).unwrap();
       toast.success(t("passwordUpdated"));
       setNewPassword("");
       setConfirmPassword("");
+      // Changing the password ends every session, including this one.
+      await endSession();
     } catch {
       toast.error(tc("error"));
     }
