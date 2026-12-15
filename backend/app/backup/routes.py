@@ -26,7 +26,8 @@ async def backup_status(_user: User = Depends(RequirePermission("backups", "read
     latest = backups[0] if backups else None
     healthy = bool(latest and (datetime.now(timezone.utc) - latest["created_at"]).total_seconds() < get_settings().backup_interval_hours * 60 * 60 * 2)
     return {"healthy": healthy, "backup_dir": get_settings().backup_dir,
-            "retention_days": get_settings().backup_retention_days, "latest": latest, "backups": backups}
+            "retention_days": get_settings().backup_retention_days,
+            "interval_hours": get_settings().backup_interval_hours, "latest": latest, "backups": backups}
 
 
 @router.post("/", status_code=201)
@@ -56,6 +57,9 @@ async def restore_backup(
     current_user: User = Depends(RequirePermission("backups", "update")),
     db: AsyncSession = Depends(get_db),
 ):
+    role = await db.get(Role, current_user.role_id)
+    if not role or not role.is_superadmin:
+        raise HTTPException(status_code=403, detail="Only a super administrator can restore the database")
     if body.confirmation != "RESTORE DATABASE":
         raise HTTPException(status_code=422, detail="Type RESTORE DATABASE to confirm")
     requested_by = current_user.id

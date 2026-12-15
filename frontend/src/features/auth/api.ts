@@ -37,6 +37,21 @@ export const authApi = api.injectEndpoints({
         body,
       }),
     }),
+    getMyRole: build.query<Role, void>({
+      query: () => "/auth/me/role",
+      providesTags: ["Auth"],
+    }),
+    updateMe: build.mutation<User, { full_name: string }>({
+      query: (body) => ({ url: "/auth/me", method: "PATCH", body }),
+      invalidatesTags: ["Auth", "Users"],
+    }),
+    changeMyPassword: build.mutation<void, { password: string }>({
+      query: ({ password }) => ({
+        url: "/auth/me/password",
+        method: "PATCH",
+        body: { new_password: password },
+      }),
+    }),
     getRole: build.query<Role, string>({
       query: (id) => `/roles/${id}`,
       providesTags: (_r, _e, id) => [{ type: "Roles", id }],
@@ -120,6 +135,9 @@ export const {
   useLogoutSessionMutation,
   useGetRoleQuery,
   useLazyGetRoleQuery,
+  useLazyGetMyRoleQuery,
+  useUpdateMeMutation,
+  useChangeMyPasswordMutation,
   useGetUsersQuery,
   useGetUserQuery,
   useCreateUserMutation,

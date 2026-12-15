@@ -10,9 +10,9 @@ from app.performa.models import Performa
 
 
 async def generate_invoice_number(db: AsyncSession) -> str:
-    count = await db.scalar(select(func.count()).select_from(Invoice))
-    next_num = (count or 0) + 1
-    return f"INV-{next_num:05d}"
+    numbers = (await db.scalars(select(Invoice.invoice_number).where(Invoice.invoice_number.like("INV-%")))).all()
+    highest = max((int(n[4:]) for n in numbers if n[4:].isdigit()), default=0)
+    return f"INV-{highest + 1:05d}"
 
 
 async def create_invoice_from_performa(db: AsyncSession, performa: Performa) -> Invoice:
@@ -45,6 +45,16 @@ async def create_invoice_from_performa(db: AsyncSession, performa: Performa) -> 
 
     await db.flush()
     return await get_invoice(db, invoice.id)
+
+
+async def get_invoice_for_performa(db: AsyncSession, performa_id: uuid.UUID) -> Invoice | None:
+    result = await db.execute(
+        select(Invoice).options(selectinload(Invoice.line_items))
+        .where(Invoice.performa_id == performa_id)
+        .order_by(Invoice.created_at)
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
 
 
 async def get_invoice(db: AsyncSession, invoice_id: uuid.UUID) -> Invoice | None:

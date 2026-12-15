@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-import { useLoginMutation, useLazyGetMeQuery, useLazyGetRoleQuery } from "@/features/auth/api";
+import { useLoginMutation, useLazyGetMeQuery, useLazyGetMyRoleQuery } from "@/features/auth/api";
 import { useAppDispatch } from "@/lib/hooks";
 import { setCredentials, setTokens } from "@/features/auth/authSlice";
 import { storage } from "@/lib/storage";
@@ -24,7 +24,7 @@ export function LoginForm() {
 
   const [login, { isLoading }] = useLoginMutation();
   const [getMe] = useLazyGetMeQuery();
-  const [getRole] = useLazyGetRoleQuery();
+  const [getMyRole] = useLazyGetMyRoleQuery();
 
   const form = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema(t)),
@@ -39,7 +39,7 @@ export function LoginForm() {
         dispatch(setTokens({ accessToken: tokens.access_token, refreshToken: tokens.refresh_token }));
 
         const user = await getMe().unwrap();
-        const role = await getRole(user.role_id).unwrap();
+        const role = await getMyRole().unwrap();
 
         const permissions: Record<string, boolean> = {};
         if (role.permissions) {
@@ -66,7 +66,7 @@ export function LoginForm() {
         toast.error(t("invalidCredentials"), { position: "top-center" });
       }
     },
-    [login, getMe, getRole, dispatch, t],
+    [login, getMe, getMyRole, dispatch, t],
   );
 
   const {

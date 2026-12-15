@@ -19,7 +19,7 @@ def _backup_dir() -> Path:
 
 def list_backups() -> list[dict]:
     backups = []
-    for path in sorted(_backup_dir().glob("gms-*.dump"), reverse=True):
+    for path in sorted(_backup_dir().glob("gms-*.dump"), key=lambda p: p.stat().st_mtime, reverse=True):
         stat = path.stat()
         backups.append({
             "filename": path.name,
@@ -78,10 +78,15 @@ async def restore_backup(filename: str) -> None:
 
 
 async def scheduled_backup_loop() -> None:
+    # Check regularly instead of sleeping a full interval, so restarts and
+    # deployments do not keep postponing the next automatic backup.
     while True:
-        await asyncio.sleep(get_settings().backup_interval_hours * 60 * 60)
+        await asyncio.sleep(10 * 60)
         try:
-            await create_backup()
+            backups = list_backups()
+            interval = timedelta(hours=get_settings().backup_interval_hours)
+            if not backups or datetime.now(timezone.utc) - backups[0]["created_at"] >= interval:
+                await create_backup()
         except Exception:
             # Status endpoint exposes the absence of a recent successful backup.
             pass

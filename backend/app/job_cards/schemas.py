@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from app.hr.schemas import EmployeeResponse
 from app.job_cards.models import ConditionState, JobStatus
@@ -125,7 +125,7 @@ class InventoryUsageResponse(BaseModel):
 class InventoryUsageCreate(BaseModel):
     item_id: uuid.UUID
     store_location_id: uuid.UUID
-    quantity: int
+    quantity: int = Field(gt=0)
 
 
 class JobCardResponse(BaseModel):

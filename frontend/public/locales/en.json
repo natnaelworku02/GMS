@@ -31,7 +31,10 @@
     "next": "Next",
     "logout": "Logout",
     "optional": "optional",
-    "notAvailable": "Not available"
+    "notAvailable": "Not available",
+    "noAccessTitle": "You don't have access to this page",
+    "noAccessBody": "Your role does not include permission to view this page. Ask an administrator if you need it.",
+    "backToDashboard": "Back to dashboard"
   },
   "auth": {
     "login": "Login",
@@ -505,7 +508,7 @@
     "noSettings": "No settings found",
     "count": "{count} setting{count, plural, one {} other {s}}",
     "databaseBackups": "Database Backups",
-    "backupSchedule": "Automatic every 24 hours · retained for {days} days",
+    "backupSchedule": "Automatic every {hours} hours · retained for {days} days",
     "createBackup": "Create Backup Now",
     "lastBackup": "Last successful backup: {date}",
     "noBackup": "No successful backup yet",

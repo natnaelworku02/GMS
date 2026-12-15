@@ -6,6 +6,7 @@ import { Sidebar } from "./Sidebar";
 import { Navbar } from "./Navbar";
 import { MobileNav } from "./MobileNav";
 import { OfflineBanner } from "@/components/OfflineBanner";
+import { RouteGuard } from "./RouteGuard";
 
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -25,7 +26,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             transition={{ duration: 0.25, ease: [0.25, 0.46, 0.45, 0.94] }}
             className="flex-1 overflow-x-hidden bg-gradient-to-br from-background via-background to-muted/20 px-3 py-4 pb-24 sm:px-4 md:px-6 md:py-5 lg:pb-6"
           >
-            {children}
+            <RouteGuard>{children}</RouteGuard>
           </motion.main>
         </div>
         <MobileNav open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />

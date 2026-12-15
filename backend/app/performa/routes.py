@@ -1,3 +1,4 @@
+import asyncio
 import uuid
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -16,6 +17,12 @@ from app.db import get_db
 from app.performa import schemas, service
 
 router = APIRouter(prefix="/performas", tags=["performa"])
+
+
+async def _ensure_not_invoiced(db: AsyncSession, performa_id: uuid.UUID) -> None:
+    from app.invoice.service import get_invoice_for_performa
+    if await get_invoice_for_performa(db, performa_id):
+        raise HTTPException(status_code=409, detail="This proforma is already invoiced and can no longer change")
 
 
 @router.post("/", response_model=schemas.PerformaResponse, status_code=201)
@@ -71,6 +78,7 @@ async def update_status(
     performa = await service.get_performa(db, performa_id)
     if not performa:
         raise HTTPException(status_code=404, detail="Performa not found")
+    await _ensure_not_invoiced(db, performa_id)
     if body.status not in ("approved", "rejected"):
         raise HTTPException(status_code=422, detail="Status must be 'approved' or 'rejected'")
     updated = await service.update_status(db, performa, body.status)
@@ -112,6 +120,9 @@ async def send_performa(
     if not performa:
         raise HTTPException(status_code=404, detail="Performa not found")
 
+    await _ensure_not_invoiced(db, performa_id)
+    if performa.status in ("approved", "rejected"):
+        raise HTTPException(status_code=409, detail="This proforma has already been decided")
     performa.client_email = body.client_email
     performa.status = "sent"
     performa.sent_at = datetime.now(timezone.utc)
@@ -170,7 +181,8 @@ async def download_performa_pdf(
             "total_price": fmt(li.total_price),
         })
 
-    pdf_bytes = render_pdf(
+    pdf_bytes = await asyncio.to_thread(
+        render_pdf,
         "performa_pdf.html",
         invoice_number=None,
         version=performa.version,

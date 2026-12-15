@@ -27,22 +27,8 @@ curl http://localhost:8000/health/ready
 
 ### Deployment configuration
 
-Set these environment variables on the backend host:
-
-```env
-ENVIRONMENT=production
-CORS_ORIGINS=https://gms-six-lyart.vercel.app
-JWT_SECRET_KEY=<long-random-secret>
-ADMIN_PHONE=<admin-phone>
-ADMIN_PASSWORD=<strong-unique-password>
-```
-
-Set this environment variable in the Vercel project for Production and Preview,
-then redeploy so Next.js embeds it in the browser bundle:
-
-```env
-NEXT_PUBLIC_API_URL=https://api.example.com/api/v1
-```
+All production settings are listed in `.env.production.example`. The full
+step-by-step hosting checklist is in `docs/hosting-phase-one.md`.
 
 `CORS_ORIGINS` is a comma-separated allowlist without trailing slashes. In the
 single-VPS deployment it is the same HTTPS origin as `GMS_DOMAIN`.

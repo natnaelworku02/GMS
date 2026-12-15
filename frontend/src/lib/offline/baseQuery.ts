@@ -2,7 +2,7 @@ import { fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import type { BaseQueryFn, FetchArgs, FetchBaseQueryError } from "@reduxjs/toolkit/query/react";
 import type { RootState } from "@/lib/store";
 import { logout, setTokens } from "@/features/auth/authSlice";
-import { clearPrivateBrowserData, storage } from "@/lib/storage";
+import { clearPrivateBrowserData, storage, withRefreshLock } from "@/lib/storage";
 import { clearMutations } from "./queue";
 import { cacheQuery, clearQueryCache, getCachedQuery } from "./cache";
 
@@ -26,8 +26,20 @@ function requestUrl(args: FetchArgs | string): string {
   return typeof args === "string" ? args : args.url;
 }
 
-async function refreshSession(api: Parameters<typeof baseQuery>[1], extraOptions: Parameters<typeof baseQuery>[2]) {
-  const refreshToken = (api.getState() as RootState).auth.refreshToken;
+async function refreshSession(
+  api: Parameters<typeof baseQuery>[1],
+  extraOptions: Parameters<typeof baseQuery>[2],
+): Promise<RefreshResult> {
+  return withRefreshLock(() => refreshSessionLocked(api, extraOptions));
+}
+
+async function refreshSessionLocked(
+  api: Parameters<typeof baseQuery>[1],
+  extraOptions: Parameters<typeof baseQuery>[2],
+): Promise<RefreshResult> {
+  // Another tab may already have rotated the token; always use the newest one.
+  const storedToken = await storage.getRefreshToken().catch(() => null);
+  const refreshToken = storedToken ?? (api.getState() as RootState).auth.refreshToken;
   if (!refreshToken) return "rejected" as const;
 
   const refreshed = await baseQuery(

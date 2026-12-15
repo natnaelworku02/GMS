@@ -24,6 +24,7 @@ async def get_invoice_summary(db: AsyncSession, invoice_id: uuid.UUID):
 
 
 async def create_payment(db: AsyncSession, invoice_id: uuid.UUID, amount: Decimal, user_id: uuid.UUID, **kwargs):
+    await db.execute(select(Invoice.id).where(Invoice.id == invoice_id).with_for_update())
     summary = await get_invoice_summary(db, invoice_id)
     if not summary:
         raise ValueError("Invoice not found")

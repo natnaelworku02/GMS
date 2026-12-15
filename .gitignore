@@ -4,3 +4,6 @@ garage.pdf
 gms-backups/
 .phase1-test-backups/
 frontend/dev.log
+frontend/AGENTS.md
+.localcheck/
+_to_delete/

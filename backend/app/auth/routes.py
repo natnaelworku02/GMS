@@ -67,6 +67,43 @@ async def get_me(current_user: User = Depends(get_current_user)):
     return current_user
 
 
+@router.get("/me/role", response_model=schemas.RoleResponse)
+async def get_my_role(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Every signed-in user may read their own role and permissions."""
+    role = await service.get_role(db, current_user.role_id)
+    if not role:
+        raise HTTPException(status_code=404, detail="Role not found")
+    return role
+
+
+@router.patch("/me", response_model=schemas.UserResponse)
+async def update_me(
+    body: schemas.ProfileUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    current_user.full_name = body.full_name.strip()
+    await create_audit_log(db, current_user.id, "user.profile_update", "user", current_user.id)
+    await db.commit()
+    await db.refresh(current_user)
+    return current_user
+
+
+@router.patch("/me/password")
+async def change_my_password(
+    body: schemas.PasswordReset,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await service.reset_password(db, current_user, body.new_password)
+    await create_audit_log(db, current_user.id, "user.password_change", "user", current_user.id)
+    await db.commit()
+    return {"detail": "Password changed. Please sign in again."}
+
+
 # --- Users ---
 
 @router.post("/users", response_model=schemas.UserResponse, status_code=201)

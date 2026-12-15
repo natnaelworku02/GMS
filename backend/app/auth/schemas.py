@@ -7,6 +7,8 @@ from app.core.permissions import PERMISSION_MODULES
 
 
 def validate_strong_password(value: str) -> str:
+    if len(value.encode()) > 72:
+        raise ValueError("Password must be at most 72 bytes long")
     if len(value) < 12:
         raise ValueError("Password must contain at least 12 characters")
     if not any(char.islower() for char in value) or not any(char.isupper() for char in value):
@@ -48,6 +50,10 @@ class UserUpdate(BaseModel):
     full_name: str | None = None
     role_id: uuid.UUID | None = None
     is_active: bool | None = None
+
+
+class ProfileUpdate(BaseModel):
+    full_name: str = Field(min_length=1, max_length=100)
 
 
 class PasswordReset(BaseModel):
